@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Fulmini Live 3.0 — fulmini e condizioni correnti</title>
+<style>
+:root{
+  --bg:#07101d;--card:#101d2e;--card2:#0b1727;--line:#2b425d;
+  --text:#eef6ff;--muted:#9db2c9;--yellow:#ffd43b;--orange:#ff9f0a;
+  --green:#45d06f;--red:#ff4d45;--blue:#62aaf7;--shadow:0 18px 48px rgba(0,0,0,.32)
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  background:
+    radial-gradient(circle at 10% 0%,rgba(54,112,184,.24),transparent 32rem),
+    radial-gradient(circle at 92% 8%,rgba(255,158,10,.10),transparent 28rem),
+    var(--bg)
+}
+main{max-width:1080px;margin:auto;padding:20px 15px 42px}
+header{display:flex;gap:14px;align-items:center;margin:4px 0 18px}
+.logo{
+  width:60px;height:60px;border-radius:18px;display:grid;place-items:center;
+  font-size:35px;color:#17202b;background:linear-gradient(145deg,#fff074,#ff9f0a);
+  box-shadow:0 12px 32px rgba(255,159,10,.20)
+}
+h1{margin:0;font-size:clamp(1.55rem,4.5vw,2.55rem);line-height:1.08}
+.subtitle{margin:.35rem 0 0;color:var(--muted)}
+.card{
+  background:linear-gradient(180deg,rgba(17,31,49,.98),rgba(10,22,36,.98));
+  border:1px solid var(--line);border-radius:22px;padding:17px;box-shadow:var(--shadow)
+}
+.search-grid{display:grid;grid-template-columns:1.5fr .55fr;gap:12px}
+@media(max-width:680px){.search-grid{grid-template-columns:1fr}}
+label{display:block;color:var(--muted);font-size:.85rem;margin:0 0 7px}
+input,select,button{
+  width:100%;min-height:49px;border-radius:13px;font:inherit
+}
+input,select{
+  border:1px solid var(--line);background:#091626;color:var(--text);
+  padding:0 13px;outline:none
+}
+input:focus,select:focus{border-color:#759bc5;box-shadow:0 0 0 3px rgba(117,155,197,.17)}
+button{border:0;padding:0 15px;font-weight:780;cursor:pointer}
+button:disabled{opacity:.58;cursor:wait}
+.primary{background:linear-gradient(135deg,var(--yellow),var(--orange));color:#15191f}
+.secondary{background:#1a304a;color:var(--text);border:1px solid #3a5878}
+.live{background:linear-gradient(135deg,#ee4b45,#bd172e);color:#fff}
+.actions{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:13px}
+.actions button:last-child{min-width:175px}
+@media(max-width:570px){.actions{grid-template-columns:1fr}.actions button:last-child{width:100%}}
+.location-select{display:none;margin-top:12px}
+.status{display:none;margin-top:13px;padding:12px 14px;border-radius:13px;line-height:1.45}
+.loading{background:rgba(83,151,221,.10);border:1px solid rgba(83,151,221,.34)}
+.error{background:rgba(255,77,69,.10);border:1px solid rgba(255,77,69,.4);color:#ffd1cf}
+.result{display:none;margin-top:16px}
+.result.visible{display:block}
+.top-grid{display:grid;grid-template-columns:265px 1fr;gap:18px}
+@media(max-width:720px){.top-grid{grid-template-columns:1fr}}
+.gauge-box{display:grid;place-items:center}
+.gauge{
+  --p:0;width:228px;height:228px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:
+    radial-gradient(circle,#0c1a2c 0 58%,transparent 59%),
+    conic-gradient(from -90deg,#3fd36a 0 10%,#d7df3b 10% 30%,#ffc400 30% 50%,#ff8a00 50% 70%,#ff453a 70% 88%,#a70d2a 88% 100%);
+  box-shadow:inset 0 0 28px rgba(255,255,255,.05),0 16px 34px rgba(0,0,0,.3)
+}
+.gauge:after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from -90deg,transparent calc(var(--p)*1%),rgba(4,11,20,.84) 0);
+  -webkit-mask:radial-gradient(circle,transparent 0 58%,#000 59%);
+          mask:radial-gradient(circle,transparent 0 58%,#000 59%)
+}
+.gauge-center{text-align:center;z-index:2}
+.score{font-size:3.25rem;line-height:1;font-weight:900}
+.score small{font-size:1rem;color:var(--muted)}
+.level{margin-top:8px;font-weight:800}
+.place{font-size:1.45rem;font-weight:850}
+.meta,.small{color:var(--muted);font-size:.84rem;line-height:1.5}
+.message{margin-top:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:#0b1829;line-height:1.48}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:430px){.metrics{grid-template-columns:1fr}}
+.metric{padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.metric .value{font-size:1.35rem;font-weight:840;margin-top:4px}
+.metric .unit{font-size:.79rem;color:var(--muted)}
+.near{
+  margin-top:13px;padding:12px 14px;border-radius:14px;background:rgba(255,159,10,.07);
+  border:1px solid rgba(255,159,10,.28)
+}
+.current-panel{
+  margin-top:14px;padding:15px;border-radius:16px;background:#091625;
+  border:1px solid #365473
+}
+.current-panel h3{margin:0 0 6px;font-size:1.08rem}
+.current-controls{
+  display:grid;grid-template-columns:1.1fr .7fr .7fr;gap:10px;margin-top:11px
+}
+.current-controls .manual-field{display:none}
+.current-controls.manual .manual-field{display:block}
+@media(max-width:720px){.current-controls{grid-template-columns:1fr}}
+.source-summary{
+  margin-top:11px;padding:11px 12px;border-radius:12px;background:#0d1c2d;
+  border:1px solid var(--line);line-height:1.5
+}
+.source-comparison{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px
+}
+@media(max-width:650px){.source-comparison{grid-template-columns:1fr}}
+.source-card{
+  padding:10px 11px;border-radius:12px;background:#071321;border:1px solid #29435f;
+  font-size:.86rem;line-height:1.48
+}
+.source-card strong{display:block;color:#e9f4ff;margin-bottom:3px}
+.disagreement{
+  display:none;margin-top:10px;padding:10px 12px;border-radius:12px;
+  background:rgba(255,159,10,.10);border:1px solid rgba(255,159,10,.35);
+  color:#ffe0a1;line-height:1.45
+}
+
+.live-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:13px;
+  padding:13px 14px;border-radius:14px;background:rgba(238,75,69,.08);border:1px solid rgba(238,75,69,.3)}
+.live-row button{width:auto;min-width:190px}
+@media(max-width:600px){.live-row{grid-template-columns:1fr}.live-row button{width:100%}}
+.section-title{margin:22px 0 10px;font-size:1.18rem}
+.chart-card{padding:12px;border:1px solid var(--line);border-radius:16px;background:#081524}
+canvas{width:100%;height:235px;display:block}
+.timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+@media(max-width:760px){.timeline{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:440px){.timeline{grid-template-columns:repeat(2,1fr)}}
+.time-card{padding:10px;border-radius:13px;background:#0b1828;border:1px solid var(--line);text-align:center}
+.time-card .t{font-size:.8rem;color:var(--muted)}
+.time-card .i{font-size:1.35rem;font-weight:850;margin:4px 0}
+.time-card .d{font-size:.76rem;color:var(--muted)}
+.details-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:740px){.details-grid{grid-template-columns:1fr}}
+.detail{padding:14px;border:1px solid var(--line);border-radius:15px;background:#091625}
+.detail h3{font-size:1rem;margin:0 0 8px}
+.formula{font-size:.86rem;color:#cfe2f7;line-height:1.6}
+.pill{display:inline-block;padding:4px 9px;border-radius:999px;background:#18314d;color:#cde4fc;font-size:.75rem;margin:3px 4px 0 0}
+.notice{margin-top:14px;padding:13px 14px;border-radius:14px;background:rgba(255,212,59,.07);border:1px solid rgba(255,212,59,.28);color:#ffeaa6;line-height:1.5}
+.formula-full{
+  margin-top:20px;padding:20px;border-radius:18px;
+  background:linear-gradient(180deg,#101f32,#091625);
+  border:2px solid #4b6d91;
+  box-shadow:0 12px 30px rgba(0,0,0,.22)
+}
+.formula-full h2{margin:0 0 12px;font-size:1.35rem}
+.formula-full h3{margin:18px 0 8px;font-size:1.08rem;color:#f4d96f}
+.formula-line{
+  margin:9px 0;padding:11px 13px;border-radius:12px;
+  background:#071321;border:1px solid #2e4a68;
+  font-family:"Courier New",Consolas,monospace;
+  font-size:clamp(.96rem,2.2vw,1.08rem);
+  line-height:1.65;overflow-wrap:anywhere
+}
+.formula-explain{
+  color:#d9e8f7;font-size:1rem;line-height:1.65
+}
+.formula-vars{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 16px;margin-top:10px
+}
+.formula-vars div{
+  padding:8px 10px;border-radius:10px;background:rgba(24,49,77,.52);
+  font-size:.94rem;line-height:1.45
+}
+.model-credit{
+  margin-top:18px;padding:16px 18px;border-radius:14px;
+  text-align:center;font-size:clamp(1.05rem,2.5vw,1.25rem);
+  font-weight:850;line-height:1.45;color:#fff6c7;
+  background:linear-gradient(135deg,rgba(255,212,59,.14),rgba(255,159,10,.10));
+  border:1px solid rgba(255,212,59,.42);
+  letter-spacing:.01em
+}
+@media(max-width:680px){.formula-vars{grid-template-columns:1fr}}
+footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:17px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">⚡</div>
+  <div>
+    <h1>Fulmini Live — modello 3.0</h1>
+    <p class="subtitle">Stima dei fulmini, confronto delle condizioni correnti e proiezione a 12 ore.</p>
+  </div>
+</header>
+
+<section class="card">
+  <div class="search-grid">
+    <div>
+      <label for="city">Città o località</label>
+      <input id="city" type="search" value="Genova" placeholder="Esempio: Genova" autocomplete="off">
+    </div>
+    <div>
+      <label for="radius">Raggio analizzato</label>
+      <select id="radius">
+        <option value="15">15 km</option>
+        <option value="30" selected>30 km</option>
+        <option value="50">50 km</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="location-select" id="locationBox">
+    <label for="locationSelect">Sono state trovate più località</label>
+    <select id="locationSelect"></select>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="searchBtn">Analizza fulmini e previsione</button>
+    <button class="secondary" id="geoBtn">📍 Usa la mia posizione</button>
+  </div>
+
+  <div class="status loading" id="loading">Analizzo la città e otto punti circostanti…</div>
+  <div class="status error" id="error"></div>
+
+  <section class="result" id="result">
+    <div class="top-grid">
+      <div class="gauge-box">
+        <div class="gauge" id="gauge">
+          <div class="gauge-center">
+            <div class="score"><span id="score">0</span><small>/100</small></div>
+            <div class="level" id="level">—</div>
+          </div>
+        </div>
+        <div class="small" style="text-align:center;margin-top:9px">Indice massimo plausibile nell’area scelta</div>
+      </div>
+
+      <div>
+        <div class="place" id="place">—</div>
+        <div class="meta" id="meta">—</div>
+        <div class="message" id="message">—</div>
+
+        <div class="metrics">
+          <div class="metric"><div class="small">Temperatura città</div><div class="value" id="cityTemp">—</div><div class="unit" id="cityTempUnit">condizione corrente</div></div>
+          <div class="metric"><div class="small">Umidità città</div><div class="value" id="cityRh">—</div><div class="unit">valore usato per il calcolo</div></div>
+          <div class="metric"><div class="small">Indice di calore</div><div class="value" id="heatIndex">—</div><div class="unit" id="heatIndexNote">temperatura percepita</div></div>
+          <div class="metric"><div class="small">Punto di rugiada</div><div class="value" id="dewPoint">—</div><div class="unit">indice dell’umidità assoluta</div></div>
+          <div class="metric"><div class="small">LPI</div><div class="value" id="lpi">—</div><div class="unit">J/kg · potenziale elettrico</div></div>
+          <div class="metric"><div class="small">CAPE</div><div class="value" id="cape">—</div><div class="unit">J/kg · instabilità</div></div>
+          <div class="metric"><div class="small">Lifted Index</div><div class="value" id="li">—</div><div class="unit">K · più negativo = instabile</div></div>
+          <div class="metric"><div class="small">Prob. precipitazioni</div><div class="value" id="pp">—</div><div class="unit">nell’ora</div></div>
+          <div class="metric"><div class="small">CIN</div><div class="value" id="cin">—</div><div class="unit">J/kg · freno convettivo</div></div>
+          <div class="metric"><div class="small">Rovesci</div><div class="value" id="showers">—</div><div class="unit">mm</div></div>
+          <div class="metric"><div class="small">Umidità cella critica</div><div class="value" id="criticalRh">—</div><div class="unit">dato del modello fulmini</div></div>
+          <div class="metric"><div class="small">Codice meteo</div><div class="value" id="wmo">—</div><div class="unit">WMO</div></div>
+        </div>
+
+        <div class="current-panel">
+          <h3>Condizioni correnti della città</h3>
+          <div class="small">
+            I dati dei fulmini restano modellistici. Temperatura e umidità vengono invece confrontate
+            fra due servizi; può anche inserire una misurazione locale più affidabile.
+          </div>
+          <div class="current-controls" id="currentControls">
+            <div>
+              <label for="surfaceSource">Fonte da utilizzare</label>
+              <select id="surfaceSource">
+                <option value="auto">Automatico: preferisci condizioni correnti</option>
+                <option value="wttr">wttr.in – condizioni correnti</option>
+                <option value="openmeteo">Open‑Meteo – modello a 15 minuti</option>
+                <option value="manual">Valori inseriti manualmente</option>
+              </select>
+            </div>
+            <div class="manual-field">
+              <label for="manualTemp">Temperatura osservata °C</label>
+              <input id="manualTemp" type="number" step="0.1" inputmode="decimal" placeholder="es. 24,1">
+            </div>
+            <div class="manual-field">
+              <label for="manualRh">Umidità osservata %</label>
+              <input id="manualRh" type="number" step="1" min="0" max="100" inputmode="numeric" placeholder="es. 57">
+            </div>
+          </div>
+          <div class="source-summary" id="sourceSummary">Fonte in attesa dei dati…</div>
+          <div class="source-comparison" id="sourceComparison"></div>
+          <div class="disagreement" id="sourceDisagreement"></div>
+        </div>
+
+        <div class="near" id="nearInfo">—</div>
+
+        <div class="live-row">
+          <div>
+            <strong>Verifica reale degli ultimi fulmini</strong>
+            <div class="small">Apre LightningMaps già centrata sulla località. È la verifica diretta, distinta dalla stima del modello.</div>
+          </div>
+          <button class="live" id="liveBtn">⚡ Apri mappa live</button>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Proiezione nelle prossime 12 ore</h2>
+    <div class="chart-card">
+      <canvas id="chart" width="1000" height="280" aria-label="Grafico previsione indice fulmini"></canvas>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <div class="details-grid">
+      <div class="detail">
+        <h3>Come è costruito il modello</h3>
+        <div class="formula">
+          Il valore usa prima di tutto il <strong>Lightning Potential Index (LPI)</strong>, quando disponibile.
+          In alternativa combina CAPE, Lifted Index, CIN, probabilità di precipitazione, rovesci,
+          umidità, raffiche e codice meteorologico WMO. Il calcolo viene ripetuto al centro e
+          in otto punti attorno alla città, così una cella temporalesca vicina non viene ignorata.
+          Le condizioni correnti della città sono gestite separatamente dal modello dei fulmini:
+          il programma confronta Open‑Meteo con wttr.in e consente una correzione manuale.
+          L’indice di calore è ricavato da temperatura e umidità con la regressione di Rothfusz.
+        </div>
+        <div>
+          <span class="pill">LPI</span><span class="pill">CAPE</span><span class="pill">Lifted Index</span>
+          <span class="pill">CIN</span><span class="pill">Rovesci</span><span class="pill">WMO 95–99</span>
+          <span class="pill">Scansione spaziale</span>
+        </div>
+      </div>
+      <div class="detail">
+        <h3>Interpretazione</h3>
+        <div class="formula">
+          0–9 quasi nulla · 10–24 bassa · 25–44 moderata · 45–64 elevata ·
+          65–84 molto elevata · 85–100 estrema.<br>
+          Un valore alto indica condizioni favorevoli o una cella prevista nelle vicinanze:
+          non significa che un fulmine colpirà esattamente il centro della città.
+        </div>
+      </div>
+    </div>
+
+    <section class="formula-full" aria-labelledby="formulaTitle">
+      <h2 id="formulaTitle">Formula completa effettivamente utilizzata</h2>
+      <div class="formula-explain">
+        Il programma calcola prima un indice in ogni punto della griglia e poi combina il centro
+        della città con il punto più critico rilevato nell’area.
+        La funzione <strong>clamp(x)</strong> limita ogni valore all’intervallo 0–1.
+      </div>
+
+      <h3>1. Normalizzazione dei parametri meteorologici</h3>
+      <div class="formula-line">C = 1 − e<sup>−CAPE/700</sup></div>
+      <div class="formula-line">L = clamp[(1 − LI) / 8] &nbsp; oppure &nbsp; L = 0,65 × C se LI non è disponibile</div>
+      <div class="formula-line">N = e<sup>−|CIN|/120</sup></div>
+      <div class="formula-line">H = clamp[(UR − 42) / 53]</div>
+      <div class="formula-line">P = clamp[Probabilità precipitazione / 100]</div>
+      <div class="formula-line">R = 1 − e<sup>−Rovesci/0,45</sup></div>
+      <div class="formula-line">Q = 1 − e<sup>−Precipitazione/0,85</sup></div>
+      <div class="formula-line">G = clamp[(Raffiche − 18) / 62]</div>
+
+      <div class="formula-vars">
+        <div><strong>C</strong>: instabilità derivata dal CAPE</div>
+        <div><strong>L</strong>: contributo del Lifted Index</div>
+        <div><strong>N</strong>: riduzione del freno convettivo CIN</div>
+        <div><strong>H</strong>: contributo dell’umidità relativa</div>
+        <div><strong>P</strong>: probabilità di precipitazione</div>
+        <div><strong>R</strong>: intensità dei rovesci</div>
+        <div><strong>Q</strong>: precipitazione totale</div>
+        <div><strong>G</strong>: contributo delle raffiche</div>
+      </div>
+
+      <h3>2. Instabilità, innesco e indice di base</h3>
+      <div class="formula-line">I = 0,55C + 0,25L + 0,20N</div>
+      <div class="formula-line">T = 0,34P + 0,25R + 0,14Q + 0,17H + 0,10G</div>
+      <div class="formula-line">B = 100 × I × (0,20 + 0,80T)</div>
+      <div class="formula-explain">
+        Se CAPE &lt; 100 J/kg e il codice WMO non segnala un temporale, il programma applica:
+      </div>
+      <div class="formula-line">B = 0,45 × B</div>
+
+      <h3>3. Correzione con il Lightning Potential Index</h3>
+      <div class="formula-line">S<sub>LPI</sub> = 100 × (1 − e<sup>−LPI/1,8</sup>)</div>
+      <div class="formula-line">S = max[B ; 0,72S<sub>LPI</sub> + 0,28B]</div>
+      <div class="formula-explain">
+        Quando LPI non è disponibile, viene utilizzato direttamente il valore B.
+        I codici meteorologici WMO impongono inoltre le seguenti soglie minime:
+        80 → 27, 81 → 38, 82 → 52, 95 → 78, 96 → 88, 99 → 95.
+      </div>
+
+      <h3>4. Combinazione geografica della città e dei punti circostanti</h3>
+      <div class="formula-line">Indice area = max[S<sub>centro</sub> ; 0,86S<sub>massimo</sub> + 0,14S<sub>medio</sub>]</div>
+      <div class="formula-explain">
+        Il risultato finale viene limitato tra 0 e 100. In questo modo una cella elettrica vicina
+        alla città viene considerata, ma un singolo punto anomalo non domina completamente il risultato.
+      </div>
+
+      <h3>5. Formula dell’indice di calore</h3>
+      <div class="formula-line">
+        HI°F = −42,379 + 2,04901523T + 10,14333127UR − 0,22475541T·UR
+        − 0,00683783T² − 0,05481717UR² + 0,00122874T²·UR
+        + 0,00085282T·UR² − 0,00000199T²·UR²
+      </div>
+      <div class="formula-line">HI°C = (HI°F − 32) × 5 / 9</div>
+      <div class="formula-explain">
+        Qui T è la temperatura in gradi Fahrenheit e UR è l’umidità relativa percentuale.
+        La regressione completa viene applicata solo quando il caldo è abbastanza elevato;
+        a temperature più basse l’indice può coincidere o quasi con la temperatura reale.
+      </div>
+
+      <div class="model-credit">
+        Indice Fulmini Sacchi – modello sperimentale sviluppato da Giorgio Sacchi
+      </div>
+    </section>
+
+    <div class="notice">
+      <strong>Importante:</strong> “adesso” è una stima da modelli meteorologici ad alta risoluzione,
+      non il conteggio di scariche realmente osservate. Per sapere se sono già caduti fulmini,
+      usare il pulsante della mappa live.
+    </div>
+  </section>
+</section>
+<footer>Fulmini e previsione: Open‑Meteo · condizioni correnti: confronto Open‑Meteo/wttr.in · verifica scariche: LightningMaps.</footer>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const city = $("city"), radiusSel = $("radius"), searchBtn = $("searchBtn"), geoBtn = $("geoBtn");
+const locationBox = $("locationBox"), locationSelect = $("locationSelect");
+const loading = $("loading"), error = $("error"), result = $("result");
+const surfaceSource = $("surfaceSource"), currentControls = $("currentControls");
+const manualTemp = $("manualTemp"), manualRh = $("manualRh");
+let locations = [], activeLocation = null, activeBundle = null;
+let activeSurfaceSources = [];
+
+const clamp = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
+const n = v => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v))) ? null : Number(v);
+const fmt = (v,d=0) => n(v) === null ? "n.d." : Number(v).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function setBusy(on){
+  loading.style.display = on ? "block" : "none";
+  searchBtn.disabled = geoBtn.disabled = on;
+  searchBtn.textContent = on ? "Analisi in corso…" : "Analizza fulmini e previsione";
+}
+function showError(msg){error.textContent=msg;error.style.display="block"}
+function clearError(){error.textContent="";error.style.display="none"}
+function placeLabel(loc){return [loc.name,loc.admin1,loc.country].filter(Boolean).join(", ")}
+
+async function geocode(q){
+  const u = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  u.search = new URLSearchParams({name:q,count:"10",language:"it",format:"json"});
+  const r = await fetch(u);
+  if(!r.ok) throw new Error("Servizio di ricerca località non disponibile.");
+  const j = await r.json();
+  return j.results || [];
+}
+
+
+async function fetchJson(url, timeoutMs=9000){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const r=await fetch(url,{signal:controller.signal,cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return await r.json();
+  }finally{clearTimeout(timer)}
+}
+
+function dewPointC(tempC,rh){
+  tempC=n(tempC);rh=n(rh);
+  if(tempC===null||rh===null||rh<=0)return null;
+  const a=17.625,b=243.04;
+  const g=Math.log(rh/100)+(a*tempC)/(b+tempC);
+  return b*g/(a-g);
+}
+
+async function fetchOpenMeteoSurface(loc){
+  const u=new URL("https://api.open-meteo.com/v1/forecast");
+  const params={
+    latitude:String(loc.latitude),longitude:String(loc.longitude),
+    current:"temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m",
+    timezone:"auto",cell_selection:"nearest"
+  };
+  if(n(loc.elevation)!==null) params.elevation=String(loc.elevation);
+  u.search=new URLSearchParams(params);
+  const j=await fetchJson(u);
+  const c=j.current||{};
+  return {
+    id:"openmeteo",label:"Open‑Meteo – modello a 15 minuti",
+    temp:n(c.temperature_2m),rh:n(c.relative_humidity_2m),
+    apparent:n(c.apparent_temperature),dew:n(c.dew_point_2m),
+    time:c.time||null,detail:"valore modellistico, non una stazione"
+  };
+}
+
+async function fetchWttrSurface(loc){
+  const key=`${Number(loc.latitude).toFixed(4)},${Number(loc.longitude).toFixed(4)}`;
+  const url=`https://wttr.in/${encodeURIComponent(key)}?format=j1`;
+  const j=await fetchJson(url,11000);
+  const c=j.current_condition?.[0];
+  if(!c)throw new Error("Nessuna condizione corrente");
+  return {
+    id:"wttr",label:"wttr.in – condizioni correnti",
+    temp:n(c.temp_C),rh:n(c.humidity),apparent:n(c.FeelsLikeC),
+    dew:null,time:c.localObsDateTime||c.observation_time||null,
+    detail:"servizio esterno di condizioni correnti"
+  };
+}
+
+async function fetchSurfaceSources(loc){
+  const settled=await Promise.allSettled([
+    fetchWttrSurface(loc),
+    fetchOpenMeteoSurface(loc)
+  ]);
+  return settled.filter(x=>x.status==="fulfilled")
+    .map(x=>x.value)
+    .filter(x=>x.temp!==null&&x.rh!==null);
+}
+
+function getManualSurface(){
+  const t=n(String(manualTemp.value).replace(",","."));
+  const h=n(String(manualRh.value).replace(",","."));
+  if(t===null||h===null||h<0||h>100)return null;
+  return {id:"manual",label:"Valori locali inseriti manualmente",temp:t,rh:h,
+          apparent:null,dew:dewPointC(t,h),time:"adesso",detail:"dato inserito dall’utente"};
+}
+
+function selectedSurface(){
+  const choice=surfaceSource.value;
+  if(choice==="manual") return getManualSurface();
+  if(choice==="auto"){
+    return activeSurfaceSources.find(s=>s.id==="wttr")
+        || activeSurfaceSources.find(s=>s.id==="openmeteo")
+        || null;
+  }
+  return activeSurfaceSources.find(s=>s.id===choice)||null;
+}
+
+function renderSurfaceData(){
+  currentControls.classList.toggle("manual",surfaceSource.value==="manual");
+  const s=selectedSurface();
+  if(!s){
+    $("cityTemp").textContent="n.d.";
+    $("cityRh").textContent="n.d.";
+    $("heatIndex").textContent="n.d.";
+    $("dewPoint").textContent="n.d.";
+    $("sourceSummary").textContent=surfaceSource.value==="manual"
+      ? "Inserire temperatura e umidità valide."
+      : "La fonte selezionata non è disponibile; scegliere un’altra fonte.";
+    return;
+  }
+  const hi=heatIndexC(s.temp,s.rh);
+  const dew=s.dew!==null?s.dew:dewPointC(s.temp,s.rh);
+  $("cityTemp").textContent=fmt(s.temp,1)+" °C";
+  $("cityRh").textContent=fmt(s.rh,0)+"%";
+  $("heatIndex").textContent=hi.value===null?"n.d.":fmt(hi.value,1)+" °C";
+  $("dewPoint").textContent=dew===null?"n.d.":fmt(dew,1)+" °C";
+  $("heatIndexNote").textContent=hi.value===null
+    ?"dato non disponibile"
+    :(hi.significant?"indice di calore significativo":"effetto caldo poco significativo");
+  $("cityTempUnit").textContent=s.id==="openmeteo"?"modello meteorologico":"condizione corrente";
+  $("sourceSummary").innerHTML=
+    `<strong>Fonte utilizzata:</strong> ${s.label}`+
+    (s.time?` · aggiornamento/ora: ${s.time}`:"")+
+    `<br><span class="small">${s.detail}</span>`;
+}
+
+function renderSourceComparison(){
+  const host=$("sourceComparison");host.innerHTML="";
+  activeSurfaceSources.forEach(s=>{
+    const d=s.dew!==null?s.dew:dewPointC(s.temp,s.rh);
+    const card=document.createElement("div");card.className="source-card";
+    card.innerHTML=`<strong>${s.label}</strong>`+
+      `Temperatura: ${fmt(s.temp,1)} °C · Umidità: ${fmt(s.rh,0)}%`+
+      `<br>Punto di rugiada: ${fmt(d,1)} °C`+
+      (s.time?`<br>Ora dichiarata: ${s.time}`:"");
+    host.appendChild(card);
+  });
+  if(!activeSurfaceSources.length){
+    host.innerHTML='<div class="source-card">Nessuna fonte automatica disponibile.</div>';
+  }
+  const a=activeSurfaceSources.find(s=>s.id==="wttr");
+  const b=activeSurfaceSources.find(s=>s.id==="openmeteo");
+  const warning=$("sourceDisagreement");
+  if(a&&b&&(Math.abs(a.temp-b.temp)>=2||Math.abs(a.rh-b.rh)>=18)){
+    warning.style.display="block";
+    warning.textContent=
+      `Le fonti non concordano: differenza di ${fmt(Math.abs(a.temp-b.temp),1)} °C e `+
+      `${fmt(Math.abs(a.rh-b.rh),0)} punti percentuali di umidità. `+
+      `Per un valore realmente locale usare una misurazione vicina o inserirla manualmente.`;
+  }else warning.style.display="none";
+}
+
+function gridPoints(lat,lon,radiusKm){
+  const latDelta = radiusKm/111.32;
+  const lonDelta = radiusKm/(111.32*Math.max(.25,Math.cos(lat*Math.PI/180)));
+  const d = .7071;
+  return [
+    {lat,lon,label:"centro",distance:0},
+    {lat:lat+latDelta,lon,label:"nord",distance:radiusKm},
+    {lat:lat-latDelta,lon,label:"sud",distance:radiusKm},
+    {lat,lon:lon+lonDelta,label:"est",distance:radiusKm},
+    {lat,lon:lon-lonDelta,label:"ovest",distance:radiusKm},
+    {lat:lat+latDelta*d,lon:lon+lonDelta*d,label:"nord-est",distance:radiusKm},
+    {lat:lat+latDelta*d,lon:lon-lonDelta*d,label:"nord-ovest",distance:radiusKm},
+    {lat:lat-latDelta*d,lon:lon+lonDelta*d,label:"sud-est",distance:radiusKm},
+    {lat:lat-latDelta*d,lon:lon-lonDelta*d,label:"sud-ovest",distance:radiusKm}
+  ];
+}
+
+async function weatherPoint(p){
+  const u = new URL("https://api.open-meteo.com/v1/forecast");
+  u.search = new URLSearchParams({
+    latitude:String(p.lat), longitude:String(p.lon), timezone:"auto", cell_selection:"land",
+    minutely_15:"temperature_2m,relative_humidity_2m,precipitation,showers,weather_code,cape,lightning_potential,wind_gusts_10m",
+    hourly:"temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,showers,weather_code,cape,lifted_index,convective_inhibition,freezing_level_height,wind_gusts_10m",
+    current:"temperature_2m,relative_humidity_2m,precipitation,showers,weather_code,cape,wind_gusts_10m",
+    past_minutely_15:"4",forecast_minutely_15:"52",past_hours:"2",forecast_hours:"15"
+  });
+  const r = await fetch(u);
+  if(!r.ok){
+    let detail="";
+    try{detail=(await r.json()).reason||""}catch(_){}
+    throw new Error(detail || "Dati meteorologici non disponibili.");
+  }
+  const data = await r.json();
+  return {...p,data};
+}
+
+function timeMs(time,data){
+  if(!time) return NaN;
+  return Date.parse(time+"Z") - (Number(data.utc_offset_seconds)||0)*1000;
+}
+function nearestIndex(times,targetMs,data){
+  if(!Array.isArray(times)||!times.length) return -1;
+  let best=0,dist=Infinity;
+  for(let i=0;i<times.length;i++){
+    const d=Math.abs(timeMs(times[i],data)-targetMs);
+    if(d<dist){dist=d;best=i}
+  }
+  return best;
+}
+function val(block,key,i){
+  const arr=block?.[key];
+  return Array.isArray(arr) ? n(arr[i]) : null;
+}
+function slotAt(point,targetMs){
+  const d=point.data, m=d.minutely_15, h=d.hourly;
+  const mi=nearestIndex(m?.time,targetMs,d), hi=nearestIndex(h?.time,targetMs,d);
+  const take=(key) => {
+    const mv=mi>=0 ? val(m,key,mi) : null;
+    return mv!==null ? mv : (hi>=0 ? val(h,key,hi) : null);
+  };
+  return {
+    time: mi>=0 ? m.time[mi] : h?.time?.[hi],
+    lpi:take("lightning_potential"),
+    cape:take("cape"),
+    lifted_index:hi>=0?val(h,"lifted_index",hi):null,
+    cin:hi>=0?val(h,"convective_inhibition",hi):null,
+    precipitation_probability:hi>=0?val(h,"precipitation_probability",hi):null,
+    showers:take("showers"),
+    precipitation:take("precipitation"),
+    rh:take("relative_humidity_2m"),
+    gust:take("wind_gusts_10m"),
+    weather_code:take("weather_code"),
+    temperature:take("temperature_2m")
+  };
+}
+
+function wmoName(code){
+  code=n(code);
+  if(code===95) return "temporale";
+  if(code===96) return "temporale con grandine";
+  if(code===99) return "temporale forte con grandine";
+  if(code===82) return "rovesci violenti";
+  if(code===81) return "rovesci moderati";
+  if(code===80) return "rovesci";
+  if(code===65) return "pioggia forte";
+  if(code===63) return "pioggia moderata";
+  if(code===61) return "pioggia";
+  if(code===0) return "sereno";
+  if([1,2,3].includes(code)) return "nuvolosità";
+  return code===null ? "n.d." : "codice "+code;
+}
+
+function modelScore(s){
+  const cape=Math.max(0,s.cape||0);
+  const capeN=1-Math.exp(-cape/700);
+  const liN=s.lifted_index===null ? capeN*.65 : clamp((1-s.lifted_index)/8);
+  const cinAbs=s.cin===null ? null : Math.abs(s.cin);
+  const cinRelease=cinAbs===null ? .68 : Math.exp(-cinAbs/120);
+  const rhN=s.rh===null ? .48 : clamp((s.rh-42)/53);
+  const ppN=s.precipitation_probability===null ? 0 : clamp(s.precipitation_probability/100);
+  const showersN=1-Math.exp(-Math.max(0,s.showers||0)/.45);
+  const precipN=1-Math.exp(-Math.max(0,s.precipitation||0)/.85);
+  const gustN=s.gust===null ? .15 : clamp((s.gust-18)/62);
+  const instability=.55*capeN+.25*liN+.20*cinRelease;
+  const trigger=.34*ppN+.25*showersN+.14*precipN+.17*rhN+.10*gustN;
+  let fallback=100*instability*(.20+.80*trigger);
+
+  if(cape<100 && ![95,96,99].includes(s.weather_code)) fallback*=.45;
+
+  const lpi=s.lpi;
+  if(lpi!==null && lpi>0){
+    const lpiScore=100*(1-Math.exp(-lpi/1.8));
+    fallback=Math.max(fallback,.72*lpiScore+.28*fallback);
+  }
+
+  if(s.weather_code===95) fallback=Math.max(fallback,78);
+  if(s.weather_code===96) fallback=Math.max(fallback,88);
+  if(s.weather_code===99) fallback=Math.max(fallback,95);
+  if(s.weather_code===82) fallback=Math.max(fallback,52);
+  if(s.weather_code===81) fallback=Math.max(fallback,38);
+  if(s.weather_code===80) fallback=Math.max(fallback,27);
+  return clamp(fallback,0,100);
+}
+
+function areaAt(bundle,targetMs){
+  const rows=bundle.map(p=>{
+    const slot=slotAt(p,targetMs);
+    return {...p,slot,score:modelScore(slot)};
+  });
+  const center=rows[0];
+  const best=rows.reduce((a,b)=>b.score>a.score?b:a,rows[0]);
+  const mean=rows.reduce((s,r)=>s+r.score,0)/rows.length;
+  const area=Math.max(center.score,.86*best.score+.14*mean);
+  return {score:clamp(area,0,100),center,best,mean,rows,time:best.slot.time};
+}
+
+function classInfo(v){
+  if(v<10)return["Quasi nulla","Il modello non vede al momento segnali convincenti di elettrificazione nell’area."];
+  if(v<25)return["Bassa","Esiste un debole potenziale: possibili scariche isolate, soprattutto se una cella si sviluppa rapidamente."];
+  if(v<45)return["Moderata","L’ambiente è compatibile con attività elettrica locale o imminente, ma non necessariamente continua."];
+  if(v<65)return["Elevata","È plausibile attività fulminante nell’area analizzata; controllare la mappa osservativa."];
+  if(v<85)return["Molto elevata","Il modello indica una cella fortemente elettrificata o condizioni molto favorevoli nelle vicinanze."];
+  return["Estrema","Segnale modellistico molto forte: verificare subito la posizione delle scariche sulla mappa live."];
+}
+
+function buildLightningUrl(loc){
+  const lat=Number(loc.latitude).toFixed(4), lon=Number(loc.longitude).toFixed(4);
+  return `https://www.lightningmaps.org/?lang=it#x=${lon};y=${lat};z=8;m=oss;t=3;s=0;o=0;b=;ts=0;d=2;dl=2;dc=0;`;
+}
+
+function localLabel(time,data,withDate=false){
+  if(!time)return"n.d.";
+  const parts=time.split("T");
+  if(!withDate)return parts[1]?.slice(0,5)||time;
+  const [y,m,d]=parts[0].split("-");
+  return `${d}/${m}/${y} ${parts[1]?.slice(0,5)||""}`;
+}
+
+function heatIndexC(tempC, rh){
+  tempC=n(tempC); rh=n(rh);
+  if(tempC===null || rh===null) return {value:null, significant:false};
+
+  const tF=tempC*9/5+32;
+
+  // Prima approssimazione usata per stabilire se applicare la regressione completa.
+  const simple=0.5*(tF+61+((tF-68)*1.2)+(rh*0.094));
+  let hiF=(simple+tF)/2;
+  let significant=hiF>=80;
+
+  if(significant){
+    hiF=
+      -42.379+
+      2.04901523*tF+
+      10.14333127*rh-
+      0.22475541*tF*rh-
+      0.00683783*tF*tF-
+      0.05481717*rh*rh+
+      0.00122874*tF*tF*rh+
+      0.00085282*tF*rh*rh-
+      0.00000199*tF*tF*rh*rh;
+
+    if(rh<13 && tF>=80 && tF<=112){
+      const adj=((13-rh)/4)*Math.sqrt(Math.max(0,(17-Math.abs(tF-95))/17));
+      hiF-=adj;
+    }else if(rh>85 && tF>=80 && tF<=87){
+      hiF+=((rh-85)/10)*((87-tF)/5);
+    }
+  }
+
+  return {
+    value:(hiF-32)*5/9,
+    significant:significant && tempC>=26.7
+  };
+}
+
+function renderNow(loc,bundle){
+  const nowMs=Date.now();
+  const current=areaAt(bundle,nowMs);
+  const v=Math.round(current.score), [level,msg]=classInfo(v);
+  const b=current.best, s=b.slot;
+  const center=current.center;
+  const citySlot=center.slot;
+
+  $("score").textContent=v;
+  $("level").textContent=level;
+  $("gauge").style.setProperty("--p",String(v));
+  $("place").textContent=placeLabel(loc);
+  $("meta").textContent=
+    `Aggiornamento modellistico: ${localLabel(citySlot.time,center.data,true)} · raggio ${radiusSel.value} km · 9 punti analizzati`;
+  $("message").textContent=msg;
+
+  renderSurfaceData();
+  renderSourceComparison();
+
+  $("lpi").textContent=s.lpi===null?"non disponibile":fmt(s.lpi,2);
+  $("cape").textContent=fmt(s.cape,0);
+  $("li").textContent=fmt(s.lifted_index,1);
+  $("pp").textContent=s.precipitation_probability===null?"n.d.":fmt(s.precipitation_probability,0)+"%";
+  $("cin").textContent=fmt(s.cin,0);
+  $("showers").textContent=fmt(s.showers,2);
+  $("criticalRh").textContent=s.rh===null?"n.d.":fmt(s.rh,0)+"%";
+  $("wmo").textContent=s.weather_code===null?"n.d.":`${s.weather_code} · ${wmoName(s.weather_code)}`;
+
+  const where=b.label==="centro" ? "nel punto centrale" : `${b.label}, circa ${b.distance} km dal centro`;
+  $("nearInfo").innerHTML=
+    `<strong>Punto più critico:</strong> ${where}, indice grezzo ${Math.round(b.score)}/100. `+
+    `Il valore principale incorpora anche la media dell’area per ridurre i falsi allarmi dovuti a un singolo punto.`;
+
+  $("liveBtn").onclick=()=>window.open(buildLightningUrl(loc),"_blank","noopener");
+  result.classList.add("visible");
+  return current;
+}
+
+function buildProjection(bundle){
+  const centerData=bundle[0].data;
+  const start=Math.ceil(Date.now()/(15*60*1000))*(15*60*1000);
+  const series=[];
+  for(let k=0;k<=48;k++){
+    const t=start+k*15*60*1000;
+    const a=areaAt(bundle,t);
+    series.push({t,value:a.score,best:a.best});
+  }
+  drawChart(series,centerData);
+  renderTimeline(series,centerData);
+}
+
+function drawChart(series,data){
+  const canvas=$("chart"), ctx=canvas.getContext("2d");
+  const cssW=canvas.clientWidth||900, cssH=235, dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const W=cssW,H=cssH,L=45,R=15,T=15,B=35,PW=W-L-R,PH=H-T-B;
+  ctx.clearRect(0,0,W,H);
+
+  ctx.font="12px system-ui";ctx.textAlign="right";ctx.textBaseline="middle";
+  for(let y=0;y<=100;y+=25){
+    const py=T+PH*(1-y/100);
+    ctx.strokeStyle="rgba(157,178,201,.22)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(L,py);ctx.lineTo(W-R,py);ctx.stroke();
+    ctx.fillStyle="#9db2c9";ctx.fillText(String(y),L-7,py);
+  }
+  for(let h=0;h<=12;h+=2){
+    const px=L+PW*h/12;
+    ctx.strokeStyle="rgba(157,178,201,.12)";
+    ctx.beginPath();ctx.moveTo(px,T);ctx.lineTo(px,T+PH);ctx.stroke();
+    const idx=Math.min(series.length-1,h*4);
+    ctx.fillStyle="#9db2c9";ctx.textAlign="center";
+    ctx.fillText(localLabel(series[idx].best.slot.time,series[idx].best.data),px,H-14);
+  }
+
+  const grad=ctx.createLinearGradient(0,T,0,T+PH);
+  grad.addColorStop(0,"rgba(255,69,58,.38)");
+  grad.addColorStop(.55,"rgba(255,159,10,.23)");
+  grad.addColorStop(1,"rgba(69,208,111,.08)");
+  ctx.beginPath();
+  series.forEach((p,i)=>{
+    const x=L+PW*i/(series.length-1), y=T+PH*(1-p.value/100);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y)
+  });
+  ctx.lineTo(W-R,T+PH);ctx.lineTo(L,T+PH);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+
+  ctx.beginPath();
+  series.forEach((p,i)=>{
+    const x=L+PW*i/(series.length-1), y=T+PH*(1-p.value/100);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y)
+  });
+  ctx.strokeStyle="#ffd43b";ctx.lineWidth=3;ctx.lineJoin="round";ctx.stroke();
+
+  const max=series.reduce((a,b)=>b.value>a.value?b:a,series[0]);
+  const mi=series.indexOf(max), mx=L+PW*mi/(series.length-1), my=T+PH*(1-max.value/100);
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(mx,my,4.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#eef6ff";ctx.textAlign=mi>series.length*.75?"right":"left";ctx.textBaseline="bottom";
+  ctx.fillText(`max ${Math.round(max.value)}`,mx+(mi>series.length*.75?-8:8),my-6);
+}
+
+function renderTimeline(series,data){
+  const host=$("timeline");host.innerHTML="";
+  for(let h=0;h<=10;h+=2){
+    const p=series[Math.min(series.length-1,h*4)];
+    const [level]=classInfo(p.value);
+    const div=document.createElement("div");
+    div.className="time-card";
+    div.innerHTML=`<div class="t">${localLabel(p.best.slot.time,p.best.data)}</div>`+
+                  `<div class="i">${Math.round(p.value)}</div><div class="d">${level}</div>`;
+    host.appendChild(div);
+  }
+}
+
+async function analyse(loc){
+  clearError();setBusy(true);
+  try{
+    const radius=Number(radiusSel.value);
+    const points=gridPoints(Number(loc.latitude),Number(loc.longitude),radius);
+    const [weatherSettled,surfaceSettled]=await Promise.all([
+      Promise.allSettled(points.map(weatherPoint)),
+      fetchSurfaceSources(loc)
+    ]);
+    const bundle=weatherSettled.filter(x=>x.status==="fulfilled").map(x=>x.value);
+    if(bundle.length<3) throw new Error("Dati insufficienti per eseguire la scansione dell’area.");
+    activeLocation=loc;activeBundle=bundle;activeSurfaceSources=surfaceSettled;
+    surfaceSource.value="auto";
+    renderNow(loc,bundle);buildProjection(bundle);
+    result.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){showError(e?.message||"Analisi non riuscita.")}
+  finally{setBusy(false)}
+}
+
+async function search(){
+  const q=city.value.trim();clearError();
+  if(q.length<2){showError("Scrivi almeno due caratteri del nome della città.");return}
+  setBusy(true);
+  try{
+    locations=await geocode(q);
+    if(!locations.length)throw new Error("Nessuna località trovata.");
+    locationSelect.innerHTML="";
+    locations.forEach((loc,i)=>{
+      const o=document.createElement("option");o.value=String(i);o.textContent=placeLabel(loc);
+      locationSelect.appendChild(o)
+    });
+    locationBox.style.display=locations.length>1?"block":"none";
+    setBusy(false);
+    await analyse(locations[0]);
+  }catch(e){setBusy(false);showError(e?.message||"Ricerca non riuscita.")}
+}
+
+searchBtn.addEventListener("click",search);
+city.addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+locationSelect.addEventListener("change",()=>{
+  const loc=locations[Number(locationSelect.value)];if(loc)analyse(loc)
+});
+radiusSel.addEventListener("change",()=>{if(activeLocation)analyse(activeLocation)});
+surfaceSource.addEventListener("change",renderSurfaceData);
+manualTemp.addEventListener("input",renderSurfaceData);
+manualRh.addEventListener("input",renderSurfaceData);
+geoBtn.addEventListener("click",()=>{
+  clearError();
+  if(!navigator.geolocation){showError("Geolocalizzazione non supportata.");return}
+  setBusy(true);
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      setBusy(false);
+      const loc={name:"Posizione attuale",latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+      locations=[loc];locationBox.style.display="none";city.value="Posizione attuale";analyse(loc)
+    },
+    ()=>{setBusy(false);showError("Posizione non disponibile o autorizzazione negata.")},
+    {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
+  )
+});
+window.addEventListener("resize",()=>{if(activeBundle)buildProjection(activeBundle)});
+})();
+</script>
+</body>
+</html>
